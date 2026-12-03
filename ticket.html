@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#141210">
+<title>ثبت تیکت | سیدکا شاپ</title>
+<link rel="icon" href="Logo.png">
+<link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="pages.css">
+</head>
+<body class="dark">
+<div class="card wide">
+  <span class="eyebrow">ثبت تیکت</span>
+  <div class="product-name" id="pn"></div>
+  <p class="service-desc" id="pd"></p>
+  <div class="input-group"><label>✈️ آیدی تلگرام</label><input type="text" id="telegramId" placeholder="مثال: @username" autocomplete="off"></div>
+  <div class="input-group"><label>📞 شماره تماس</label><input type="tel" id="phoneNumber" placeholder="شماره موبایل خود را وارد کنید"></div>
+  <div class="input-group"><label>📝 توضیحات پروژه</label><textarea class="big" id="description"></textarea></div>
+  <button class="btn-submit" id="submitBtn">📨 ثبت تیکت</button>
+  <div class="retry-box" id="retryBox"></div>
+  <div class="status-msg" id="statusMsg"></div>
+</div>
+<script src="core.js"></script>
+<script>
+(()=>{
+const bot=new URLSearchParams(location.search).get('s')==='bot';
+const name=bot?SK.T.bot:SK.T.web, $=SK.$, tc=SK.code();
+document.title='ثبت تیکت | '+name;
+$('pn').textContent=name;
+$('pd').textContent=bot?'تمام جزئیات رباتی که می‌خوای رو برامون بنویس. قابلیت‌ها، نحوه کار، و هر چیزی که به ذهنت می‌رسه.':'سایتی که تو ذهنت داری رو کامل توصیف کن. نوع سایت، امکانات، رنگ‌ها، و هر جزئیاتی که فکر می‌کنی لازمه بدونیم.';
+$('description').placeholder=bot?'🤖 رباتت رو چطور می‌خوای؟ چه قابلیت‌هایی نیاز داری؟ از کجا باید اطلاعات بگیره؟ به کجا ارسال کنه؟ هر چی تو ذهنته کامل توضیح بده...':'🌐 سایتت رو چطور می‌خوای؟ فروشگاهی؟ شرکتی؟ شخصی؟ چه صفحاتی و چه امکاناتی نیاز داری؟ رنگ و استایل مورد علاقت چیه؟ کامل برامون بنویس...';
+const msg=SK.msg;
+$('submitBtn').onclick=()=>{
+  const w=SK.wait('lastTicketTime');
+  if(w)return msg('⏳ لطفاً '+w+' ثانیه دیگر صبر کنید...','warning');
+  const tg=$('telegramId').value.trim(),ph=$('phoneNumber').value.trim(),ds=$('description').value.trim();
+  if(!tg)return msg('❌ لطفاً آیدی تلگرام خود را وارد کنید','error');
+  if(!ph)return msg('❌ لطفاً شماره تماس خود را وارد کنید','error');
+  if(!ds)return msg('❌ لطفاً توضیحات پروژه را وارد کنید','error');
+  $('submitBtn').disabled=true;$('submitBtn').textContent='⏳ در حال ثبت...';msg('');
+  const fd=new FormData();
+  fd.append('caption','🎫 تیکت جدید: '+name+'\n🔢 کد پیگیری: '+tc+'\n👤 تلگرام: '+tg+'\n📞 شماره: '+ph+'\n📝 توضیحات:\n'+ds);
+  SK.post(fd,{
+    retry:n=>msg('🔄 تلاش مجدد ('+n+'/'+SK.TRIES+') — لطفاً VPN را بررسی کنید','warning'),
+    ok:()=>{SK.stamp('lastTicketTime');SK.ok({tc,title:'✅ تیکت شما ثبت شد!',sub:'کارشناسان ما به زودی بررسی می‌کنن و باهات تماس می‌گیرن',icon:'🙏',support:'با تشکر از صبوری شما.'})},
+    fail:r=>{$('submitBtn').disabled=false;$('submitBtn').textContent='📨 ثبت تیکت';msg(SK.err(r),'error')}
+  });
+};
+})();
+</script>
+</body></html>

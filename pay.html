@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#141210">
+<title>پرداخت | سیدکا شاپ</title>
+<link rel="icon" href="Logo.png">
+<link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="pages.css">
+</head>
+<body class="dark">
+<div class="card">
+  <span class="eyebrow">تکمیل سفارش</span>
+  <div class="product-name" id="pn"></div>
+  <div class="price-tag"><span id="pp"></span> <span class="currency">تومان</span></div>
+  <div class="vpn-alert"><span class="icon">🔐</span><span>روشن بودن <strong>VPN</strong> جهت ارسال رسید <strong>الزامی</strong> می‌باشد</span></div>
+  <div class="bank-box">
+    <div class="label">📱 شماره کارت جهت واریز (برای کپی کلیک کنید)</div>
+    <div class="card-no" id="cardNo"></div>
+    <div class="owner">به نام: <strong id="owner"></strong></div>
+    <div class="copy-hint" id="copyHint"></div>
+  </div>
+  <div class="upload-zone" id="uploadZone">
+    <div class="upload-icon" id="uploadIcon">📁</div>
+    <div class="upload-hint" id="uploadHint">کلیک کنید یا تصویر رسید را اینجا رها کنید</div>
+    <div class="file-info" id="fileInfo"></div><div class="file-size" id="fileSize"></div>
+    <input type="file" id="fileInput" accept="image/*">
+  </div>
+  <div class="input-group"><input type="text" id="telegramId" placeholder="✈️ آیدی تلگرام (مثال: @username)" autocomplete="off"></div>
+  <div class="input-group"><input type="tel" id="phoneNumber" placeholder="📞 شماره تماس"></div>
+  <div class="input-group"><textarea id="description" placeholder="📝 توضیحات (اختیاری)"></textarea></div>
+  <button class="btn-submit" id="submitBtn">📨 ارسال رسید</button>
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-stats"><span class="progress-percent" id="progressPercent">0%</span><span class="progress-detail" id="progressDetail">در حال آماده‌سازی...</span></div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-sizes"><span id="progressUploaded">📤 0 KB</span><span id="progressTotal">📥 0 KB</span></div>
+  </div>
+  <div class="retry-box" id="retryBox"></div>
+  <div class="status-msg" id="statusMsg"></div>
+</div>
+<script src="core.js"></script>
+<script>
+(()=>{
+const $=SK.$,pr=SK.P[new URLSearchParams(location.search).get('p')];
+if(!pr){location.replace('./');return}
+const name=pr[0],price=pr[1],pt=price.toLocaleString('en-US'),tc=SK.code();
+let file=null;
+document.title='پرداخت | '+name;
+$('pn').textContent=name;$('pp').textContent=pt;
+$('cardNo').textContent=SK.CARD;$('owner').textContent=SK.OWNER;
+const fmt=b=>{if(!b)return '0 B';const s=['B','KB','MB','GB'],i=Math.floor(Math.log(b)/Math.log(1024));return parseFloat((b/Math.pow(1024,i)).toFixed(1))+' '+s[i]};
+const msg=SK.msg,zone=$('uploadZone'),fi=$('fileInput');
+$('cardNo').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(SK.CARD.replace(/ /g,'')).then(()=>{$('copyHint').textContent='✅ شماره کارت کپی شد'})};
+zone.onclick=e=>{if(e.target!==fi)fi.click()};
+zone.ondragover=e=>{e.preventDefault();zone.style.borderColor='var(--accent)';zone.style.background='var(--hover)'};
+zone.ondragleave=zone.ondrop=()=>{zone.style.borderColor='';zone.style.background=''};
+zone.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files.length){fi.files=e.dataTransfer.files;pick()}});
+fi.onchange=pick;
+function pick(){
+  if(!fi.files||!fi.files[0])return;
+  file=fi.files[0];
+  $('fileInfo').textContent=file.name;$('fileSize').textContent=fmt(file.size);
+  $('uploadIcon').textContent='✅';$('uploadHint').textContent='تصویر با موفقیت انتخاب شد';
+  zone.classList.add('done');msg('');
+}
+$('submitBtn').onclick=()=>{
+  const w=SK.wait('lastSentTime');
+  if(w)return msg('⏳ لطفاً '+w+' ثانیه دیگر صبر کنید...','warning');
+  const tg=$('telegramId').value.trim(),ph=$('phoneNumber').value.trim(),ds=$('description').value.trim();
+  if(!file)return msg('❌ لطفاً تصویر رسید را آپلود کنید','error');
+  if(!tg)return msg('❌ لطفاً آیدی تلگرام خود را وارد کنید','error');
+  if(!ph)return msg('❌ لطفاً شماره تماس خود را وارد کنید','error');
+  $('submitBtn').disabled=true;$('submitBtn').textContent='⏳ در حال ارسال...';msg('');
+  $('progressWrap').classList.add('active');
+  const fd=new FormData();
+  fd.append('photo',file);
+  fd.append('caption','🔢 کد پیگیری: '+tc+'\n📦 محصول: '+name+'\n💵 مبلغ: '+pt+' تومان\n👤 تلگرام: '+tg+'\n📞 شماره: '+ph+'\n📝 توضیحات: '+(ds||'ندارد'));
+  SK.post(fd,{
+    prog:(l,t)=>{const p=Math.round(l/t*100);
+      $('progressFill').style.width=p+'%';$('progressPercent').textContent=p+'%';
+      $('progressUploaded').textContent='📤 '+fmt(l);$('progressTotal').textContent='📥 '+fmt(t);
+      $('progressDetail').textContent=p>=100?'ارسال کامل شد! ✅️ درحال تایید ...':'📤 در حال ارسال... '+p+'%'},
+    retry:n=>{$('retryBox').innerHTML='🔄 در حال تلاش مجدد... ('+n+'/'+SK.TRIES+')<br>⚠️ لطفاً <strong>VPN</strong> خود را بررسی کنید';$('retryBox').classList.add('show');$('progressDetail').textContent='🔄 تلاش '+n+' از '+SK.TRIES},
+    ok:()=>{SK.stamp('lastSentTime');SK.ok({tc,amount:pt,title:'پرداخت موفقیت‌آمیز',sub:'رسید شما با موفقیت ثبت شد',icon:'📞',support:'تیم پشتیبانی به زودی با شما تماس می‌گیرد'})},
+    fail:r=>{$('retryBox').classList.remove('show');$('progressWrap').classList.remove('active');
+      $('submitBtn').disabled=false;$('submitBtn').textContent='📨 ارسال مجدد';msg(SK.err(r),'error')}
+  });
+};
+})();
+</script>
+</body></html>
